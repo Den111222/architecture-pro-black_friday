@@ -1,0 +1,34 @@
+#name: mongo-sharding # это давно устаревший варинт, так не работает
+
+services:
+  pymongo-api:
+    image: kazhem/pymongo_api:1.0.0
+    ports:
+      - "8080:8080"
+    depends_on:
+      - mongos
+    environment:
+      MONGODB_URL: "mongodb://mongos:27017"
+      MONGODB_DATABASE_NAME: "somedb"
+
+  configsvr:
+    image: mongo:latest
+    command: mongod --configsvr --replSet configReplSet --port 27019 --bind_ip_all
+
+  shard1:
+    image: mongo:latest
+    command: mongod --shardsvr --replSet shard1ReplSet --port 27018 --bind_ip_all
+
+  shard2:
+    image: mongo:latest
+    command: mongod --shardsvr --replSet shard2ReplSet --port 27020 --bind_ip_all
+
+  mongos:
+    image: mongo:latest
+    command: mongos --configdb configReplSet/configsvr:27019 --bind_ip_all --port 27017
+    ports:
+      - "27017:27017"
+    depends_on:
+      - configsvr
+      - shard1
+      - shard2
